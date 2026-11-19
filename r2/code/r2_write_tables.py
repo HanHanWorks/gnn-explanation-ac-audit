@@ -85,12 +85,12 @@ def main():
             r = one(data['budget_outcomes'], system=s, protocol='public', seed='pooled', method=m, budget=b, subset='base_pass')
             row.append(pct(r['PFR']))
         padded = one(data['truth_padding'], system=s, protocol='public', seed='pooled', subset='base_pass')
-        row.append(pct(padded['mean_PFR']))
+        row.append('%.2f' % (100 * padded['sample_macro_mean_PFR']))
         records.append(row)
     (output / 'r2_budget.tex').write_text(table(
         'Budget-controlled public-case screening rates (percent, 100 iterations; shared base-passing samples). The truth mask contains $q_i=|T_i|$ available edges, rather than five edges for every graph.',
         'tab:r2_budget', 'lrrrrrrr', ['System', r'Mean $q_i$', r'Truth $q_i$', r'SEP $q_i$', r'Random $q_i$', 'SEP 5', 'Random 5', 'Truth+ 5'], records,
-        'Truth+ keeps all truth edges and uniformly completes the set to five using other available branches. Thirty declared completions are averaged within each sample before aggregation; they do not multiply the graph denominator. The full matched-budget table includes every available ranking and the outage-retained state in the released CSV files.'))
+        'Truth+ retains the truth edges and adds available branches uniformly at random to reach five. The CSV reports the sample-macro mean (average completions within each evaluation, then evaluations), the pooled completion rate (all binary outcomes pooled), and the mean completion-level overall rate separately. They coincide here because each evaluation has 30 completions and every completion covers the same evaluations. Each equals 1,788/15,600 = 11.461538\% for IEEE 39/public; the 30 repeats do not increase the evaluation denominator.'))
     records = []
     for m in ['pgexplainer', 'absQ', 'absPQ']:
         cells = []

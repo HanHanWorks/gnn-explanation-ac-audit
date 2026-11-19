@@ -319,8 +319,9 @@ def summarize_padding(interventions, bases, audit, expected_draws, allow_partial
                 groups[key].append(draws)
     output = []
     for (system, protocol, seed, subset), samples in sorted(groups.items(), key=lambda x: str(x[0])):
-        sample_means, seed_means = [], defaultdict(list)
+        sample_means, sample_pass_counts, seed_means = [], [], defaultdict(list)
         draw_passes, draw_denominators = Counter(), Counter()
+        draw_sample_ids = defaultdict(set)
         status_expectation = Counter()
         paired_method = defaultdict(lambda: defaultdict(list))
         sample_ids = set()
@@ -332,26 +333,73 @@ def summarize_padding(interventions, bases, audit, expected_draws, allow_partial
             repetitions += len(rows)
             sample_pfr = mean([int(r["pass"]) for r in rows])
             sample_means.append(sample_pfr)
+            sample_pass_counts.append(sum(int(r["pass"]) for r in rows))
             seed_means[first["seed"]].append(sample_pfr)
             for draw, row in draws.items():
                 draw_passes[draw] += int(row["pass"])
                 draw_denominators[draw] += 1
+                draw_sample_ids[draw].add((first["seed"], first["sample_id"]))
                 status_expectation[row["status"]] += 1 / len(draws)
             for method in ("SEP", "random"):
                 reference = interventions.get((*base_id(first), method, "fixed5", None))
                 if reference is not None:
                     paired_method[method][first["seed"]].append(sample_pfr - int(reference["pass"]))
         draw_rates = {str(d): ratio(draw_passes[d], draw_denominators[d]) for d in sorted(draw_denominators)}
+        sample_draws_complete = all(
+            set(draws) == set(range(expected_draws)) for draws in samples
+        )
+        draw_samples_identical = len({frozenset(ids) for ids in draw_sample_ids.values()}) <= 1
+        completion_denominators_equal = len(set(draw_denominators.values())) <= 1
+        balanced_panel = (
+            bool(samples) and len(draw_rates) == expected_draws
+            and sample_draws_complete and draw_samples_identical
+            and completion_denominators_equal
+        )
+        if samples and not balanced_panel:
+            audit.add(
+                "unbalanced_padding_panel",
+                f"{system}/{protocol}/{seed}/{subset}: samples={len(samples)}, draws={len(draw_rates)}, "
+                f"complete={sample_draws_complete}, same_sample_set={draw_samples_identical}, "
+                f"equal_completion_denominators={completion_denominators_equal}",
+                warning=allow_partial,
+            )
         seed_rates = {str(s): mean(values) for s, values in sorted(seed_means.items())}
         seed_low, seed_high = extrema(seed_rates.values())
         draw_low, draw_high = extrema(draw_rates.values())
+        sample_macro_rate = mean(sample_means)
+        pooled_pass_n = sum(draw_passes.values())
+        pooled_record_n = sum(draw_denominators.values())
+        pooled_rate = ratio(pooled_pass_n, pooled_record_n)
+        mean_completion_rate = mean(draw_rates.values())
+        estimands_equal = (
+            sample_macro_rate is not None and pooled_rate is not None
+            and mean_completion_rate is not None
+            and math.isclose(sample_macro_rate, pooled_rate, rel_tol=0, abs_tol=1e-12)
+            and math.isclose(sample_macro_rate, mean_completion_rate, rel_tol=0, abs_tol=1e-12)
+        )
+        if balanced_panel and not estimands_equal:
+            audit.add("balanced_padding_estimands_disagree", f"{system}/{protocol}/{seed}/{subset}")
         row = {
             "system": system, "protocol": protocol, "seed": seed, "subset": subset,
             "method": "truth_padded", "budget": "fixed5", "max_iteration": 100,
             "n_evaluations": len(samples), "unique_graph_n": len(sample_ids),
             "seed_n": len(seed_means), "draws_per_sample_expected": expected_draws,
             "n_solver_records_including_draws": repetitions,
-            "mean_PFR": mean(sample_means), "mean_pass_n_per_completion": sum(sample_means) if sample_means else None,
+            "sample_macro_mean_PFR": sample_macro_rate,
+            "sample_macro_n_evaluations": len(samples),
+            "sample_macro_mean_passes_per_evaluation": mean(sample_pass_counts),
+            "pooled_completion_pass_n": pooled_pass_n,
+            "pooled_completion_record_n": pooled_record_n,
+            "pooled_completion_PFR": pooled_rate,
+            "mean_completion_level_overall_PFR": mean_completion_rate,
+            "completion_level_n": len(draw_rates),
+            "balanced_completion_panel": balanced_panel,
+            "estimands_equal": estimands_equal,
+            "completion_samples_per_draw_min": min(draw_denominators.values(), default=0),
+            "completion_samples_per_draw_max": max(draw_denominators.values(), default=0),
+            # Keep the former names for downstream users; mean_PFR is sample-macro.
+            "mean_PFR": sample_macro_rate,
+            "mean_pass_n_per_completion": sum(sample_means) if sample_means else None,
             "seed_mean_PFR": mean(seed_rates.values()), "seed_PFR_min": seed_low,
             "seed_PFR_max": seed_high, "seed_PFR": seed_rates,
             "completion_PFR_min": draw_low, "completion_PFR_max": draw_high,
@@ -528,7 +576,11 @@ def write_markdown(path, summary):
                                ["system", "protocol", "method", "budget", "n", "actual_k_mean", "pass_n", "PFR", "island_n"]))
     lines += ["## Fixed-five truth completion", "", "Completion minimum/maximum are ranges over the predeclared repeated completions, not confidence intervals.", ""]
     lines.append(markdown_table([r for r in summary["truth_padding"] if r["seed"] == "pooled"],
-                               ["system", "protocol", "subset", "n_evaluations", "unique_graph_n", "mean_PFR", "completion_PFR_min", "completion_PFR_max", "seed_PFR_min", "seed_PFR_max"]))
+                               ["system", "protocol", "subset", "n_evaluations", "unique_graph_n",
+                                "sample_macro_mean_PFR", "pooled_completion_pass_n",
+                                "pooled_completion_record_n", "pooled_completion_PFR",
+                                "mean_completion_level_overall_PFR", "balanced_completion_panel",
+                                "completion_PFR_min", "completion_PFR_max", "seed_PFR_min", "seed_PFR_max"]))
     lines += ["## Public-case iteration sensitivity", ""]
     lines.append(markdown_table([r for r in summary["solver_sensitivity"] if r["seed"] == "pooled"],
                                ["system", "method", "budget", "max_iteration", "n", "converged_n", "legacy_pass_n", "pass_n", "legacy_non_converged_n", "island_n", "non_converged_n", "voltage_n"]))
@@ -574,24 +626,24 @@ def main():
                     if row["status"] not in STATUSES or row["legacy_status"] not in STATUSES:
                         raise ValueError("Unknown status")
                     if row["pass"] != (row["status"] == "feasible"):
-                        audit.add("pass_status_disagreement", f"{path.name}:{number}")
+                        audit.add("pass_status_disagreement", f"{path}:{number}")
                     if row["status"] == "error":
-                        audit.add("screen_error", f"{path.name}:{number}: {row['exception_type']}")
+                        audit.add("screen_error", f"{path}:{number}: {row['exception_type']}")
                     if row["actual_k"] != len(row["selected"]) or len(set(row["selected"])) != len(row["selected"]):
-                        audit.add("actual_k_mismatch", f"{path.name}:{number}")
+                        audit.add("actual_k_mismatch", f"{path}:{number}")
                     store = bases if raw["record_type"] == "base" else interventions
                     key = base_id(row) if raw["record_type"] == "base" else intervention_id(row)
                     if key in store:
                         duplicate_n += 1
                         fields = ("status", "legacy_status", "pass", "converged", "connected", "actual_k", "selected", "contingency", "truth_n")
                         if any(store[key][field] != row[field] for field in fields):
-                            audit.add("conflicting_duplicate", f"{path.name}:{number}: {key}")
+                            audit.add("conflicting_duplicate", f"{path}:{number}: {key}")
                         elif row["query_key"] is not None:
                             store[key] = row
                     else:
                         store[key] = row
                 except Exception as exc:
-                    audit.add("invalid_result_record", f"{path.name}:{number}: {type(exc).__name__}: {exc}")
+                    audit.add("invalid_result_record", f"{path}:{number}: {type(exc).__name__}: {exc}")
         hashes[path.name] = digest.hexdigest()
     if not bases or not interventions:
         audit.add("missing_runner_results", f"bases={len(bases)}, interventions={len(interventions)}")
@@ -636,7 +688,7 @@ def main():
             "unique_base_records": len(bases), "unique_intervention_records": len(interventions),
             "allow_partial": args.allow_partial,
             "inference_scope": "Descriptive observed graph/seed evaluations only. Seed ranges and seed-paired differences are not population confidence intervals.",
-            "padding_scope": "Average repeated completions inside each sample; n_evaluations excludes the repetition factor. Completion ranges describe random completion draws, not independent contingencies.",
+            "padding_scope": "Report sample_macro_mean_PFR (each evaluation equally weighted after averaging its repeated completions), pooled_completion_PFR (all completion outcomes pooled), and mean_completion_level_overall_PFR (mean of per-draw rates). A complete balanced evaluation-by-completion panel guarantees their equality. The evaluation count excludes repetitions. Completion ranges describe random completion draws.",
             "classification": "status is topology-first; legacy_status preserves the previous solver-first taxonomy. Report convergence separately from either screen pass rate.",
         },
         "coverage": coverage, "truth_size_distribution": truth_distribution,

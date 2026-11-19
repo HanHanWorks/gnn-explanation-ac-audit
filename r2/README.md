@@ -2,7 +2,7 @@
 
 **Manuscript:** JRESS-D-26-06831R1, *From Explanation Agreement to Operability: A Restricted AC Screening Audit of GNN Explanations for Cascading-Failure Risk Assessment*.
 
-This folder contains the formal R2 AC-screen outputs and final derived tables, published as the `r2-2026-11-19` GitHub snapshot. No license file is supplied, and this package does not grant rights to third-party material.
+This folder contains the formal R2 AC-screen outputs and final derived tables, published as the `r2-2026-11-19.1` GitHub snapshot. No license file is supplied, and this package does not grant rights to third-party material.
 
 ## Contents
 
@@ -25,6 +25,10 @@ python3.11 code/r2_write_tables.py --root .
 ```
 
 The formal results and ranking-hash metadata allow the reported summary to be recomputed. The frozen ranking files themselves are not part of this snapshot. The generated aggregation therefore does not independently replay or validate the ranking-generation stage.
+
+## Truth-mask completion estimands
+
+`tables/truth_padding.csv` reports three quantities separately: `sample_macro_mean_PFR` (average binary completion outcomes within each evaluation, then average evaluations), `pooled_completion_PFR` (all binary outcomes pooled), and `mean_completion_level_overall_PFR` (the mean of completion-specific overall rates). It also reports numerator/denominator counts and whether the evaluation-by-completion panel is balanced. These estimates are generally distinct. For the IEEE 39 public panel they coincide because each of the same 520 evaluations has all 30 completions: each estimate is 1,788/15,600 = 11.461538%. The 15,600 completion records are repeated outcomes, not independent graph evaluations.
 
 ## Scope and limitations
 

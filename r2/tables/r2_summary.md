@@ -160,20 +160,20 @@ Counts describe archived seed/sample evaluations. Unique graph counts are report
 
 Completion minimum/maximum are ranges over the predeclared repeated completions, not confidence intervals.
 
-| system | protocol | subset | n_evaluations | unique_graph_n | mean_PFR | completion_PFR_min | completion_PFR_max | seed_PFR_min | seed_PFR_max |
-|---|---|---|---|---|---|---|---|---|---|
-| ieee24 | outage_public | all | 1000 | 901 | 0 | 0.0000 | 0.0000 | 0 | 0 |
-| ieee24 | outage_public | base_pass | 943 | 850 | 0 | 0.0000 | 0.0000 | 0 | 0 |
-| ieee24 | public | all | 1000 | 901 | 0.0391 | 0.0290 | 0.0460 | 0.0310 | 0.0510 |
-| ieee24 | public | base_pass | 1000 | 901 | 0.0391 | 0.0290 | 0.0460 | 0.0310 | 0.0510 |
-| ieee39 | outage_public | all | 520 | 154 | 0.0004 | 0.0000 | 0.0019 | 0 | 0.0010 |
-| ieee39 | outage_public | base_pass | 464 | 137 | 0.0005 | 0.0000 | 0.0022 | 0 | 0.0011 |
-| ieee39 | public | all | 520 | 154 | 0.1146 | 0.0865 | 0.1327 | 0.1006 | 0.1244 |
-| ieee39 | public | base_pass | 520 | 154 | 0.1146 | 0.0865 | 0.1327 | 0.1006 | 0.1244 |
-| uk | outage_public | all | 1000 | 842 | 0 | 0.0000 | 0.0000 | 0 | 0 |
-| uk | outage_public | base_pass | 1000 | 842 | 0 | 0.0000 | 0.0000 | 0 | 0 |
-| uk | public | all | 1000 | 842 | 0.7680 | 0.7640 | 0.7720 | 0.7297 | 0.8045 |
-| uk | public | base_pass | 1000 | 842 | 0.7680 | 0.7640 | 0.7720 | 0.7297 | 0.8045 |
+| system | protocol | subset | n_evaluations | unique_graph_n | sample_macro_mean_PFR | pooled_completion_pass_n | pooled_completion_record_n | pooled_completion_PFR | mean_completion_level_overall_PFR | balanced_completion_panel | completion_PFR_min | completion_PFR_max | seed_PFR_min | seed_PFR_max |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ieee24 | outage_public | all | 1000 | 901 | 0 | 0 | 30000 | 0.0000 | 0.0000 | True | 0.0000 | 0.0000 | 0 | 0 |
+| ieee24 | outage_public | base_pass | 943 | 850 | 0 | 0 | 28290 | 0.0000 | 0.0000 | True | 0.0000 | 0.0000 | 0 | 0 |
+| ieee24 | public | all | 1000 | 901 | 0.0391 | 1173 | 30000 | 0.0391 | 0.0391 | True | 0.0290 | 0.0460 | 0.0310 | 0.0510 |
+| ieee24 | public | base_pass | 1000 | 901 | 0.0391 | 1173 | 30000 | 0.0391 | 0.0391 | True | 0.0290 | 0.0460 | 0.0310 | 0.0510 |
+| ieee39 | outage_public | all | 520 | 154 | 0.0004 | 7 | 15600 | 0.0004 | 0.0004 | True | 0.0000 | 0.0019 | 0 | 0.0010 |
+| ieee39 | outage_public | base_pass | 464 | 137 | 0.0005 | 7 | 13920 | 0.0005 | 0.0005 | True | 0.0000 | 0.0022 | 0 | 0.0011 |
+| ieee39 | public | all | 520 | 154 | 0.1146 | 1788 | 15600 | 0.1146 | 0.1146 | True | 0.0865 | 0.1327 | 0.1006 | 0.1244 |
+| ieee39 | public | base_pass | 520 | 154 | 0.1146 | 1788 | 15600 | 0.1146 | 0.1146 | True | 0.0865 | 0.1327 | 0.1006 | 0.1244 |
+| uk | outage_public | all | 1000 | 842 | 0 | 0 | 30000 | 0.0000 | 0.0000 | True | 0.0000 | 0.0000 | 0 | 0 |
+| uk | outage_public | base_pass | 1000 | 842 | 0 | 0 | 30000 | 0.0000 | 0.0000 | True | 0.0000 | 0.0000 | 0 | 0 |
+| uk | public | all | 1000 | 842 | 0.7680 | 23041 | 30000 | 0.7680 | 0.7680 | True | 0.7640 | 0.7720 | 0.7297 | 0.8045 |
+| uk | public | base_pass | 1000 | 842 | 0.7680 | 23041 | 30000 | 0.7680 | 0.7680 | True | 0.7640 | 0.7720 | 0.7297 | 0.8045 |
 
 ## Public-case iteration sensitivity
 
