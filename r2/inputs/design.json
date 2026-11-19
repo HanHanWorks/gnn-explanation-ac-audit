@@ -1,0 +1,106 @@
+{
+  "frozen_before_formal_runs": "2026-11-18",
+  "systems": {
+    "ieee24": {
+      "seeds": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "n_per_seed": 200
+    },
+    "ieee39": {
+      "seeds": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "n_per_seed": 104
+    },
+    "uk": {
+      "seeds": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "n_per_seed": 200
+    }
+  },
+  "protocols": [
+    "public",
+    "outage_public",
+    "reconstructed"
+  ],
+  "max_iterations": [
+    10,
+    50,
+    100
+  ],
+  "main_max_iteration": 100,
+  "protocol_iteration_rules": {
+    "public": [
+      10,
+      50,
+      100
+    ],
+    "outage_public": [
+      100
+    ],
+    "reconstructed": [
+      100
+    ]
+  },
+  "budgets": [
+    "fixed5",
+    "truth_size",
+    "truth_mask"
+  ],
+  "budget_rules": {
+    "fixed5": 5,
+    "truth_size": "min(5, available truth mask cardinality)",
+    "truth_mask": "all available truth edges"
+  },
+  "core_methods": [
+    "SEP",
+    "absQ",
+    "absPQ",
+    "random",
+    "pgexplainer",
+    "gnnexplainer",
+    "gradcam",
+    "truth"
+  ],
+  "additional_methods": {
+    "gsat": "available pretrained extractors seeds2-4 on IEEE24/39 and seed2 on UK",
+    "subgraphx": "seed2, original 200/104/50 slices"
+  },
+  "legacy_protocol": "public",
+  "legacy_budget": "fixed5",
+  "legacy_max_iteration": 10,
+  "legacy_status_key": "legacy_status",
+  "main_status_key": "status",
+  "padding_repeats": 30,
+  "padding_protocols": [
+    "public",
+    "outage_public"
+  ],
+  "padding_random_rule": "seed=70000000+100000*seed+sample_id; sequential no-replacement draws per completion",
+  "padding_selection": "include all available truth if cardinality<=5 then uniformly complete from remaining available edges; if >5 uniformly sample5 truth edges",
+  "random_rule": "Random(100000*seed+evaluation_position).shuffle(available edges)",
+  "conditional_denominator": "within protocol/solver/system/seed shared base-pass sample IDs; no method-specific base filtering",
+  "nonconvergence": "LoadflowNotConverged or converged=False; other errors block analysis",
+  "claims": "Only restricted convergence/connectivity/voltage screen; no active/reactive/thermal limit enforcement, no redispatch",
+  "predefined_outputs": [
+    "base-pass conditional outcomes",
+    "truth-size matched outcomes",
+    "truth-padded fixed-five outcomes",
+    "10->50->100 convergence transitions",
+    "unique graph counts and seed variation"
+  ]
+}

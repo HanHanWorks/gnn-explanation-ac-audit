@@ -1,0 +1,20 @@
+{
+  "artifact_scope": "R2 formal AC-screen outputs and derived tables; this file does not certify a cold-start rerun.",
+  "source_summary_release_gate": {
+    "status": "PASS",
+    "errors": {},
+    "warnings": {},
+    "examples": {}
+  },
+  "source_independent_validation": {
+    "release_pass": true,
+    "n_result_files": 15,
+    "n_evaluation_rows": 315182,
+    "n_base_records": 12600,
+    "n_frozen_rankings": 21626,
+    "n_required_groups": 1885,
+    "errors": {},
+    "warnings": {}
+  },
+  "scope_note": "Raw solver warnings and LoadflowNotConverged events are preserved in the records and are not release-gate validation errors."
+}

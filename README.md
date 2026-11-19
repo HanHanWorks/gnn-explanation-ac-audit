@@ -87,3 +87,10 @@ files separately.
 ## Legacy operating-point artefacts
 
 `data/results_json/results_*_operating_point_v10_s2_n*.json` are initial-submission artefacts retained to preserve the 137-artefact provenance. They are superseded by the corrected `data/results_revision/results_op/*_op_raw.json` files and must not be used for Table 9, Figure 5, or Section 5.7.
+
+
+## R2 formal AC-screen results
+
+The tagged snapshot [`r2-2026-11-19`](https://github.com/HanHanWorks/gnn-explanation-ac-audit/tree/r2-2026-11-19/r2) contains 15 formal JSONL batches for IEEE 24, IEEE 39, and UK (seeds 2–6), derived summary tables, protocol-specific base-pass sample IDs, aggregation scripts, a validation report, and SHA-256 checksums. The records include 12,600 base-screen and 302,582 intervention evaluations.
+
+Use `r2/README.md` for contents, validation, and summary-regeneration commands. The snapshot supports inspection and regeneration of summary tables from the saved outcomes; it does not support a cold-start solver rerun. Public benchmark inputs, MATPOWER cases, frozen branch rankings, and model checkpoints are not redistributed. The full-rerun requirements and third-party source limitations are documented in the R2 README.
