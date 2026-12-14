@@ -1,9 +1,19 @@
-# RESS revision source-data and code archive
+# GNN Explanation AC Audit
 
-Manuscript: JRESS-D-26-06831 (major revision)
-Title: From Explanation Agreement to Operability: A Restricted AC Screening Audit of GNN Explanations for Cascading-Failure Risk Assessment
+## Current TPWRS submission
 
-This archive is the authoritative source for every number, table, and figure in the revision. Verification and figure regeneration do not depend on the GitHub repository being reachable during review.
+- **Manuscript** *From GNN Explanations to AC-Screened Topology Interventions: A Protocol-Separated Audit on Cascading-Failure Benchmarks*
+- **Target journal** IEEE Transactions on Power Systems
+- **Current GitHub release** [v2.0.0](https://github.com/HanHanWorks/gnn-explanation-ac-audit/releases/tag/v2.0.0)
+- **Zenodo concept DOI** [10.5281/zenodo.23589173](https://doi.org/10.5281/zenodo.23589173)
+
+The current manuscript source and figures are under `paper/tpwrs/`. The release contains the formal AC-screen records, derived tables, protocol-specific base-pass IDs, validation scripts, and checksums under `r2/`. The Zenodo concept DOI resolves to the latest archived release. GitHub release `v1.0.0` and its Zenodo version remain preserved as the earlier RESS submission snapshot.
+
+The formal AC-screen data were first assembled for the RESS revision and are reused in the current TPWRS study. The numerical source records and their scope are documented in `r2/README.md`.
+
+## Historical RESS review archive
+
+The files directly under `paper/` preserve the earlier RESS manuscript snapshot associated with GitHub release `v1.0.0`. They are retained for provenance. The current submission source is `paper/tpwrs/`.
 
 ## Contents
 
@@ -22,6 +32,7 @@ data/results_revision/    new results generated for this revision
   results_split_indices.json  exact per-seed train/eval indices
 data/figure_csv/          CSV files used to draw Figures 2-5
 revision_summary.md/json   generated aggregation digest used for the revision
+paper/tpwrs/              current IEEE TPWRS manuscript source and figures
 figures/Figure1_source.svg  vector source for Figure 1
 code/                     analysis, aggregation, figure, and verification scripts
 code/build_figure1.sh       regenerates the Figure 1 PDF from the SVG
@@ -30,7 +41,7 @@ docs/                     verification log and reproduction notes
 manifest.json             the 137 formal artefacts indexed in the initial submission
 manifest.csv              tabular index of the same artefacts
 cascade_denominators.json population denominators
-MANIFEST.sha256           checksums for every file in this archive
+MANIFEST.sha256           checksums for the legacy archive, citation metadata, and current TPWRS sources
 ```
 
 Figure 1 is maintained as a vector drawing (`figures/Figure1_source.svg`) and converted with
@@ -51,10 +62,15 @@ redistributed here. Set `ROOT` to a directory containing
 `datasets/PowerGraph/data_cascades/{ieee24,ieee39,uk}/raw` and
 `datasets/PowerGraph-Node/13_Power_system/{IEEE24,IEEE39,UK}/System.m`.
 
+## TPWRS manuscript sources
+
+The current editable source is in `paper/tpwrs/`. It contains `main.tex`, the bibliography, all manuscript figure PDFs, and the supplementary-results source. The data/code availability statement points to the Zenodo concept DOI and release `v2.0.0`.
+
 ## Verification
 
 ```bash
 python code/verify_archive.py
+python3.11 r2/code/verify_public_data.py
 ```
 
 The script validates every SHA-256 checksum in `MANIFEST.sha256`, compiles all
@@ -64,11 +80,7 @@ population-denominator file is present.
 
 ## Reproduction
 
-The supported check is:
-
-```bash
-python code/verify_archive.py
-```
+The legacy review archive and the current formal AC-screen package can be checked with the commands above.
 
 The aggregation, table, and figure scripts are under `code/`. `code/run_heldout_extra.py` reruns the GSAT/SubgraphX exact-test-partition audit; `code/make_figures.py` regenerates Figures 2--5. They read the
 archive root from the `RESS_ROOT` environment variable and default to the archive
@@ -91,6 +103,6 @@ files separately.
 
 ## R2 formal AC-screen results
 
-The tagged snapshot [`r2-2026-11-19`](https://github.com/HanHanWorks/gnn-explanation-ac-audit/tree/r2-2026-11-19/r2) contains 15 formal JSONL batches for IEEE 24, IEEE 39, and UK (seeds 2–6), derived summary tables, protocol-specific base-pass sample IDs, aggregation scripts, a validation report, and SHA-256 checksums. The records include 12,600 base-screen and 302,582 intervention evaluations.
+The tagged data snapshot [`r2-2026-11-19.1`](https://github.com/HanHanWorks/gnn-explanation-ac-audit/tree/r2-2026-11-19.1/r2) contains 15 formal JSONL batches for IEEE 24, IEEE 39, and UK (seeds 2–6), derived summary tables, protocol-specific base-pass sample IDs, aggregation scripts, a validation report, and SHA-256 checksums. The records include 12,600 base-screen and 302,582 intervention evaluations. The current root release `v2.0.0` also contains the TPWRS manuscript source and cites the Zenodo concept DOI above.
 
 Use `r2/README.md` for contents, validation, and summary-regeneration commands. The snapshot supports inspection and regeneration of summary tables from the saved outcomes; it does not support a cold-start solver rerun. Public benchmark inputs, MATPOWER cases, frozen branch rankings, and model checkpoints are not redistributed. The full-rerun requirements and third-party source limitations are documented in the R2 README.

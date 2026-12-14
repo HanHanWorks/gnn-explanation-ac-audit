@@ -1,8 +1,8 @@
-# R2 Formal AC-Screen Results (tagged public snapshot)
+# Formal AC-Screen Result Data
 
-**Manuscript:** JRESS-D-26-06831R1, *From Explanation Agreement to Operability: A Restricted AC Screening Audit of GNN Explanations for Cascading-Failure Risk Assessment*.
+**Current associated manuscript:** *From GNN Explanations to AC-Screened Topology Interventions: A Protocol-Separated Audit on Cascading-Failure Benchmarks*, prepared for IEEE Transactions on Power Systems.
 
-This folder contains the formal R2 AC-screen outputs and final derived tables, published as the `r2-2026-11-19.1` GitHub snapshot. No license file is supplied, and this package does not grant rights to third-party material.
+This folder contains the formal AC-screen outputs and derived tables under the immutable `r2-2026-11-19.1` data snapshot. The records were first assembled during the earlier RESS revision and are reused in the current TPWRS manuscript. The top-level release `v2.0.0` adds the current manuscript source and cites the Zenodo concept DOI `10.5281/zenodo.23589173`.
 
 ## Contents
 

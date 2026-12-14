@@ -1,0 +1,136 @@
+\documentclass[journal,onecolumn]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{array}
+\usepackage{newtxtext,newtxmath}
+\title{Supplementary Material for the TPWRS Manuscript}
+\author{Zihao Huang, Li Lv, and Yan Chen}
+\begin{document}
+\maketitle
+\section*{Scope and terminology}
+This file contains legacy sensitivity analyses omitted from the main-text Results. They use earlier solver limits, sample subsets, or intervention constructions. They are reported separately and do not contribute to the primary three-protocol ranking comparisons. PFR denotes the restricted AC-screen pass fraction. Unless stated otherwise, an iteration limit refers to the maximum number of Newton--Raphson power-flow iterations.
+
+\section{Legacy connectivity-preserving control}
+The primary release contains no connectivity-preserving rerun under the 100-iteration base-conditioned protocol. The legacy control with a 10-iteration Newton--Raphson limit greedily accepted each next-ranked branch only when the graph remaining after all accepted deletions stayed connected, yielding five deleted branches while preserving connectivity of the post-deletion graph in all 250 evaluations per system.
+
+Table~\ref{tab:connected_legacy} reports the legacy outcomes, which are not pooled with the primary estimates.
+
+\begin{table}[!t]
+\caption{Legacy connectivity-preserving SEP control with a 10-iteration Newton--Raphson limit. Five seeds contributed 50 samples each. Raw denotes unconstrained top-five SEP deletion. Connected denotes a greedy control that accepts a branch only when the post-deletion graph remains connected. Each accepted set contains five deleted branches.}
+\label{tab:connected_legacy}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+System & $n$ & Pass & Island & Non-converged & Voltage violation \\
+\midrule
+IEEE 24, raw & 250 & 1 & 110 & 53 & 86 \\
+IEEE 24, connected & 250 & 1 & 0 & 62 & 187 \\
+IEEE 39, raw & 250 & 6 & 232 & 6 & 6 \\
+IEEE 39, connected & 250 & 133 & 0 & 20 & 97 \\
+UK, raw & 250 & 159 & 84 & 7 & 0 \\
+UK, connected & 250 & 243 & 0 & 7 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Legacy budget and operating-state sensitivities}
+Table~\ref{tab:legacy_sensitivity} summarizes the seed-2 budget, voltage, and operating-state controls.
+
+\begin{table}[!t]
+\caption{Legacy seed-2 sensitivities with a 10-iteration Newton--Raphson limit; $n=200/104/200$ (IEEE 24/IEEE 39/UK), not conditioned on the empty-set base screen. PFR denotes the restricted AC-screen pass fraction. Panel (a) varies deletion budget $k$. Panel (b) varies the lower voltage threshold in p.u. Panel (c) compares the DC and public-case AC screens with reconstructed-dispatch AC screening. Reconstructed base is the empty-set pass fraction under the reconstructed state with the initiating outage retained.}
+\label{tab:legacy_sensitivity}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{0.90}
+\begin{tabular}{lrrrr}
+\toprule
+\multicolumn{5}{c}{(a) SEP PFR by deletion budget $k$ (branches)} \\
+\midrule
+System & $k=1$ & $k=3$ & $k=5$ & $k=8$ \\
+\midrule
+IEEE 24 & 0.000 & 0.000 & 0.000 & 0.000 \\
+IEEE 39 & 1.000 & 0.192 & 0.010 & 0.000 \\
+UK & 1.000 & 1.000 & 0.700 & 0.055 \\
+\bottomrule
+\end{tabular}
+\vspace{0pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\multicolumn{7}{c}{(b) PFR at $k=5$ by lower voltage threshold (p.u.)} \\
+\midrule
+& \multicolumn{3}{c}{SEP} & \multicolumn{3}{c}{Random} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+System & 0.85 & 0.90 & 0.95 & 0.85 & 0.90 & 0.95 \\
+\midrule
+IEEE 24 & 0.000 & 0.000 & 0.000 & 0.520 & 0.320 & 0.005 \\
+IEEE 39 & 0.010 & 0.010 & 0.010 & 0.087 & 0.067 & 0.029 \\
+UK & 0.700 & 0.700 & 0.700 & 1.000 & 1.000 & 0.990 \\
+\bottomrule
+\end{tabular}
+\vspace{0pt}
+\begin{tabular}{lrrrr}
+\toprule
+\multicolumn{5}{c}{(c) SEP PFR under operating-state and screen controls} \\
+\midrule
+System & DC & Public AC & Reconstructed AC & Reconstructed base \\
+\midrule
+IEEE 24 & 0.510 & 0.000 & 0.000 & 0.970 \\
+IEEE 39 & 0.010 & 0.010 & 0.000 & 0.885 \\
+UK & 0.710 & 0.700 & 0.080 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Contingency-disjoint prediction sensitivity}
+Table~\ref{tab:split_legacy} reports GIN balanced accuracy under a legacy split that grouped samples by the set of zero-flow branches used as a contingency signature. Relative to the random graph split, mean test balanced accuracy decreased from 0.970 to 0.836 on IEEE 24 and from 0.926 to 0.731 on IEEE 39, while UK changed from 0.971 to 0.990. The contingency-disjoint standard deviations were 0.101, 0.175, and 0.014. This split is a stress test because the zero-flow signature can group outages that are not physically identical. It is separate from the primary explanation-screen experiment and does not convert the main ranking results into a held-out-contingency estimate.
+
+\begin{table}[!t]
+\caption{Legacy GIN prediction sensitivity to a contingency-disjoint split. Values are mean balanced accuracy $\pm$ standard deviation over five seeds.}
+\label{tab:split_legacy}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrr}
+\toprule
+System & Random graph split & Contingency-disjoint split \\
+\midrule
+IEEE 24 & $0.970\pm0.010$ & $0.836\pm0.101$ \\
+IEEE 39 & $0.926\pm0.035$ & $0.731\pm0.175$ \\
+UK & $0.971\pm0.003$ & $0.990\pm0.014$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Held-Out GIN Evaluation Sensitivity}
+The random graph split used by the primary GIN may expose the classifier to some evaluation graphs. A separate legacy audit reconstructed the exact seed-2 GIN test partition and reran the explainers on held-out positive graphs. The GIN classifier and supervised components were trained without the evaluated graphs; GSAT was also retrained on non-test graphs. This audit used the legacy full-public-case screen with a 10-iteration Newton--Raphson limit and did not use the protocol-specific base-pass conditioning used in the primary analysis. Table~\ref{tab:heldout} reports the observed PFRs. The held-out slices contain 50 IEEE 24 graphs, all 16 explainable-positive IEEE 39 test graphs, and 50 UK graphs. These small, single-seed samples are a leakage sensitivity check and do not replace the five-seed primary estimates.
+
+\begin{table*}[!t]
+\caption{Legacy held-out GIN-classifier audit on the exact seed-2 test partition, using a 10-iteration Newton--Raphson limit. Entries are restricted-screen pass fractions on the stated positive-graph slices. The mask control deletes the variable-size available cascade-path mask.}
+\label{tab:heldout}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+System & $n$ & GNNExplainer & PGExplainer & Grad-CAM & GSAT & SubgraphX & SEP & Random & Mask \\
+\midrule
+IEEE 24 & 50 & 0.380 & 0.020 & 0.060 & 0.040 & 0.000 & 0.000 & 0.700 & 0.040 \\
+IEEE 39 & 16 & 0.000 & 0.000 & 0.000 & 0.000 & 0.063 & 0.000 & 0.188 & 0.875 \\
+UK & 50 & 1.000 & 0.440 & 0.960 & 1.000 & 0.960 & 0.420 & 1.000 & 0.740 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The held-out results vary by system and budget. IEEE 39 includes only 16 graphs, and its variable-size mask is not a fixed-five comparator; these rates provide context rather than a cross-method ranking.
+
+\section{Legacy feasibility-repair sensitivity}
+In the five-seed legacy study, a local-search wrapper reached a restricted-screen pass fraction of 1.000 for SEP on all three systems with a 10-iteration Newton--Raphson limit, with zero incomplete runs. The mean edge-replacement fractions were $0.283\pm0.082$, $0.276\pm0.078$, and $0.074\pm0.009$ on IEEE 24, IEEE 39, and UK. For the seed-2 workload comprising the first 20 graphs per system, the wrapper required a mean of 21.8, 27.1, and 20.2 AC power-flow evaluations per graph on IEEE 24, IEEE 39, and UK, respectively. These counts include the greedy and local-swap phases and exclude the initial empty-set audit. Because the wrapper changes the selected set, these are results for a modified intervention and are reported separately from raw rankings. They use the legacy solver and sample protocol and do not imply a wrapper result under the primary 100-iteration protocol.
+
+\end{document}

@@ -1,0 +1,332 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{balance}
+\usepackage{array}
+\usepackage{newtxtext,newtxmath}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{From GNN Explanations to AC-Screened Topology Interventions: A Protocol-Separated Audit on Cascading-Failure Benchmarks}
+
+\author{Zihao~Huang, Li~Lv, and Yan~Chen%
+\thanks{Zihao Huang, Li Lv, and Yan Chen are with Guangxi University, Nanning 530000, China, and the Guangxi Key Laboratory of Digital Infrastructure, Guangxi Zhuang Autonomous Region Information Center, Nanning 530000, China. Li Lv: lvli@gxmzu.edu.cn; Yan Chen: cy@gxu.edu.cn (corresponding author). ORCID: Li Lv, 0000-0002-5105-0353.}}
+
+\maketitle
+
+\begin{abstract}
+We test whether deleting branches ranked by graph neural network explainers passes a restricted alternating-current power-flow screen. The screen checks connectivity, solver convergence, and bus-voltage limits. It is a protocol-specific audit of simulated topology changes, not an assessment of operational switching decisions. We evaluate the IEEE 24-bus, IEEE 39-bus, and UK PowerGraph systems under the full public MATPOWER case, public dispatch with the initiating outage retained, and approximate reconstructed dispatch with that outage retained. Each protocol has an independently screened base case, and post-deletion pass rates use only base-passing graph--seed evaluations. Across all nine system--protocol combinations, fixed-five deletions ranked by a supervised edge-label predictor pass less often than same-budget random deletions. In the full public IEEE 24-bus case, the respective pass counts are 2/1000 and 545/1000 graph--seed evaluations. Mask agreement and screening pass rates do not follow a common method ordering across systems. Solver-limit controls show that a solver may converge on a connected component even when the complete network is disconnected. These findings are limited to the specified cases, dispatch protocols, and screening criteria.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Power system reliability, cascading failures, graph neural networks, explainable artificial intelligence, transmission switching, AC power flow.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{C}{ascading} failures threaten transmission-system reliability because an initiating outage can redistribute flows and trigger additional line or component outages. To characterize how disturbances propagate, reliability studies combine contingency analysis with AC or DC power flow, dynamic models, and probabilistic assessment~\cite{cadini2017,gjorgiev2022,guo2023,zhang2022cyber,zhu2023}. Transmission operators also use corrective topology actions, including line switching, to respond to contingencies. Such actions depend on the current operating state and must be evaluated against the network constraints that govern the post-action solution~\cite{rolim1999,korad2013,li2017,li2019,zhang2024rl}.
+
+Graph learning represents buses and branches explicitly and propagates information over the network, making it a natural approach for power-system prediction and assessment. GNNs have been studied for state estimation and voltage prediction, and geometric learning has been applied to cascade prediction~\cite{liao2022,varbella2023gdl,varbella2024,su2023,ngo2024}. The PowerGraph benchmark provides simulated network graphs, demand-not-served labels, and edge masks for simulated cascade paths~\cite{varbella2023,varbella2024}. It also benchmarks graph explainers by comparing their selected edges with these masks and by measuring effects on model predictions~\cite{varbella2024}. This benchmark therefore evaluates mask agreement and model faithfulness, but not the AC state of a network after its ranked branches are deleted.
+
+Post-hoc graph explainers use learned masks, amortized scoring, subgraph search, gradients, or stochastic attention to assign importance to graph components~\cite{ying2019,luo2020,yuan2021,selvaraju2017gradcam,miao2022}. Agreement with a reference mask measures correspondence to that label. Fidelity tests whether a selected feature set preserves or changes a model prediction, while sparsity describes explanation size. Sanity checks and feature-deletion benchmarks have emphasized that these measures answer distinct questions~\cite{adebayo2018,hooker2019,samek2017,rudin2019,jacovi2020,doshi2017,yuan2022}. Accordingly, we distinguish cascade-mask agreement and model fidelity from post-deletion AC-screen outcomes.
+
+This distinction matters when explanation rankings are interpreted as candidate topology actions. Corrective switching studies select switching decisions subject to electrical operating conditions and network constraints~\cite{rolim1999,korad2013,li2017,li2019}. We evaluate predeclared, explanation-ranked branch sets as controlled deletions against connectivity, power-flow convergence, and voltage limits under a restricted AC screen.
+
+The study asks three questions. First, does agreement with a cascade-path mask correspond to a higher restricted AC pass rate? Second, how do the pass rates change when the initiating outage is retained or the injections are reconstructed? Third, does the comparison change when deletion budgets are matched to simulator-mask size? We freeze the branch rankings before screening, test empty-set bases independently for each operating protocol, and compare complete-coverage methods on shared base-passing sample IDs.
+
+This paper makes three contributions.
+\begin{itemize}
+  \item We formulate a protocol-specific screening audit that separates cascade-mask agreement from post-deletion AC-screen outcomes and defines an independent base-passing denominator for each operating protocol.
+  \item We evaluate frozen rankings on three benchmark systems and three operating protocols. Fixed-five deletions ranked by the supervised edge-label predictor pass less often than matched random deletions in all nine system--protocol combinations.
+  \item We assess mask-matched budgets and solver-limit controls, showing that the relative pass rates of predictor-ranked and random deletions reverse on IEEE 39 between fixed-five and mask-matched budgets, and that solver convergence can coexist with a disconnected topology. Legacy sensitivity analyses are provided in the Supplementary Material and are separate from the primary three-protocol results.
+\end{itemize}
+
+The remainder of this paper is organized as follows. Section~II reviews related work. Section~III defines the evaluation framework and restricted AC screen. Section~IV describes the benchmark systems and experimental design. Section~V reports the primary results and points to the supplementary legacy analyses. Section~VI discusses their interpretation and limitations, and Section~VII concludes.
+
+\section{Related Work}
+We review three strands of work: cascading-failure risk and corrective switching, graph learning and explainability in power systems, and criteria for evaluating explanations against electrical outcomes.
+
+\subsection{Cascading failures and corrective switching}
+Cascading-failure studies use deterministic simulation, probabilistic reliability analysis, and risk assessment to characterize outage propagation and system vulnerability~\cite{cadini2017,gjorgiev2022,guo2023,zhang2022cyber,zhu2023,dehghani2021}. Data-driven work identifies critical branches from cascade patterns~\cite{gao2025}, while remedial-action studies select controls against reliability or security objectives, including with deep reinforcement learning~\cite{zhang2024rl}. Corrective transmission switching has also been studied within reliability control and real-time contingency analysis, where candidate topology changes are evaluated against post-contingency operating constraints~\cite{rolim1999,korad2013,li2017,li2019}. These are risk- or security-driven priorities and switching decisions, rather than rankings generated by post-hoc graph explainers. The real-time contingency studies provide a precedent for screening operating states, and we apply that perspective to frozen explanation-ranked deletions.
+
+\subsection{Graph learning and explainability in power systems}
+Graph-learning applications in power systems include state estimation, voltage prediction, and cascade-outcome prediction~\cite{liao2022,su2023,ngo2024,varbella2023gdl}. PowerGraph provides cascade-path edge masks and benchmarks graph explainers by comparing explanations with those masks and measuring their faithfulness to model predictions~\cite{varbella2023,varbella2024}. Other domain-specific work applies explanation methods to GNN-based power-grid fault detection and fault localization~\cite{bosso2025,gjorgiev2023}, and XAI has been used to diagnose faults from high-voltage circuit-breaker measurements~\cite{hsu2025}. Closest to the present setting, Sadric et al. assess post-hoc explanations for GNN-based dynamic-stability prediction and include a counterfactual edge-removal analysis of predicted stability~\cite{sadric2026}. Their analysis connects explanations and topology perturbations to a dynamic-stability prediction task. Here we instead audit whether frozen, explanation-ranked deletions pass independently defined connectivity, power-flow convergence, and voltage screens across distinct operating-state protocols.
+
+\subsection{Explanation evaluation and physical screening}
+Post-hoc graph explainers assign importance through learned or parameterized masks, subgraph search, gradients, and attention~\cite{ying2019,luo2020,yuan2021,selvaraju2017gradcam,miao2022}. Evaluation criteria address different properties, including agreement with reference explanations, fidelity to model behavior, and plausibility to domain knowledge. Benchmark and survey work treats these criteria separately and calls for sanity checks and controlled feature perturbations~\cite{adebayo2018,hooker2019,yuan2022,longo2024}. Physics-informed methods encode physical structure or equations during model development~\cite{misyris2020,xu2023}; this informs model construction but does not by itself evaluate the AC outcome of a separately ranked branch-deletion set. Feature-deletion benchmarks also control perturbation size~\cite{hooker2019}. Following this concern, we compare fixed-five and mask-matched budgets against same-budget random controls. We treat explanation agreement and post-deletion AC screening as distinct evaluation axes.
+
+\section{Evaluation Framework}
+\subsection{From a Ranking to a Topology Intervention}
+Each sample is represented as a graph of buses and transmission branches with associated node and branch features. We denote the graph by $G_i=(V_i,E_i,X_i,A_i)$, where $V_i$ and $E_i$ are the bus and branch sets, and $X_i$ and $A_i$ are their respective features. A trained classifier $f_\theta(G_i)$ predicts whether the simulated disturbance causes any unserved demand, the benchmark's graph-level outcome label. Explainer $m$ assigns score $s_{m,i,e}$ to each available branch $e\in E_i$. We form a candidate deletion set by selecting the $k$ highest-scoring branches. The primary budget is $k=5$, and Section~III-C defines the mask-matched budget.
+\begin{equation}
+  S_{m,i,k} = \operatorname{TopK}_{e\in E_i}(s_{m,i,e},k).
+  \label{eq:topk}
+\end{equation}
+For each operating case, we take the branches selected in~\eqref{eq:topk} out of service and evaluate the resulting network. Rankings are frozen before screening, so no selected set changes in response to a screen result.
+
+The branch ranking is interpreted as a proposed topology perturbation solely for this audit. It is not a switching policy: there is no optimization over alternative sets, switching sequence, redispatch, or corrective control. The public benchmark mask identifies branches along a simulated cascade path, while the ranked set is selected from branches available in the sample graph. This mapping enables a controlled comparison of labels and electrical outcomes, but it does not reconstruct the actual sequence of post-contingency states.
+
+\subsection{Agreement and Screening Measures}
+We report two distinct quantities: a base-conditioned AC-screen pass fraction and a branch-label agreement score. The AC equations underlying the screen are given in Section~III-D. Let $i$ denote a graph--seed evaluation within one system, and let $F_i^{(p)}(S)$ equal one when deletion set $S$ passes protocol $p$ and zero otherwise. The specific pass criteria are defined in~\eqref{eq:ac_screen}. We first condition on evaluations whose empty-set base passes. Define $B_i^{(p)}=F_i^{(p)}(\emptyset)$ and let $\mathcal{I}_{B,p}=\{i:B_i^{(p)}=1\}$. For method $m$, let $\mathcal{I}_{p,m}$ contain all evaluated IDs under protocol $p$ for which a ranking is archived. Then $\mathcal{I}_{B,p,m}=\mathcal{I}_{B,p}\cap\mathcal{I}_{p,m}$ is the eligible base-passing set. The pass fraction is the share of these evaluations that pass after deletion:
+\begin{equation}
+ \mathrm{PFR}_{m,k}^{(p)}=\frac{1}{|\mathcal{I}_{B,p,m}|}\sum_{i\in\mathcal{I}_{B,p,m}}F_i^{(p)}(S_{m,i,k}).
+ \label{eq:pfr}
+\end{equation}
+We denote this restricted-screen pass fraction by PFR. Complete-coverage methods share the same base-passing IDs within each system, protocol, and seed. Partial-coverage methods use only IDs with archived rankings, and Table~\ref{tab:public} reports their smaller denominators. Pooled counts are graph--seed evaluations, not unique contingencies. Outcomes follow a mutually exclusive, topology-first order: (i) island, including a disconnected topology or undefined in-service-bus voltage; (ii) non-convergence on a connected topology; (iii) voltage violation after a connected, converged solve; and (iv) pass. We also retain the unconditioned all-sample pass fraction, $|\mathcal{I}_{p,m}|^{-1}\sum_{i\in\mathcal{I}_{p,m}}F_i^{(p)}(S_{m,i,k})$, as a descriptive quantity.
+
+Simulator cascade-path masks define positive edge labels on physical branches currently available in each sample. We quantify agreement with these labels using pooled edge balanced accuracy (BACC), the mean of positive- and negative-class recall, defined in~\eqref{eq:bacc}:
+\begin{equation}
+ A_{\mathrm{edge}}=\frac{1}{2}\left(\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}+\frac{\mathrm{TN}}{\mathrm{TN}+\mathrm{FP}}\right).
+ \label{eq:bacc}
+\end{equation}
+Within each system, TP, FP, TN, and FN are pooled over available physical branches across all evaluated graph--seed instances. Pooling avoids per-graph balanced-accuracy values that are undefined when one class is absent. BACC measures branch-label agreement. It is not a model-fidelity statistic and does not measure the electrical result of switching the selected branches.
+
+Fig.~\ref{fig:workflow} summarizes the ranking, empty-set check, and protocol-specific AC screen. The primary comparisons use frozen rankings.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figure_1_workflow.pdf}
+  \caption{Five-stage audit workflow. Benchmark graph inputs feed branch rankings and frozen counterfactual deletion sets, which are evaluated under three separately screened operating-state protocols. Edge-label agreement and restricted AC screening are reported as distinct evidence layers with different units of analysis.}
+  \label{fig:workflow}
+\end{figure*}
+
+\subsection{Operating-State Protocols}
+We evaluate each frozen ranking under three operating-state protocols.
+\begin{enumerate}
+  \item \emph{Full public case:} the branches associated with the sample's initiating outage are returned to service, the public MATPOWER dispatch is retained, and the ranked set $S_{m,i,k}$ is taken out of service. This is a standardized counterfactual from the public operating case.
+  \item \emph{Outage-retaining public dispatch:} the initiating-outage branches remain out of service, public dispatch is retained, and $S_{m,i,k}$ is taken out of service among the remaining branches. This changes topology while holding dispatch fixed.
+  \item \emph{Reconstructed dispatch:} the initiating outage remains out of service. We reconstruct injections from the stored post-contingency branch-flow matrix before taking $S_{m,i,k}$ out of service. For each branch, signed active and reactive flows are added at the from-bus and subtracted at the to-bus, then scaled by the system base MVA. Positive net active injections are modeled as PV generators, and negative ones as loads. The bus with the smallest absolute net active injection is assigned as slack. This is an approximate reconstruction, not a sample-specific recovered dispatch.
+\end{enumerate}
+Each protocol has its own empty-set screen and base-passing subset, so a denominator from one protocol is not transferred to another. Because these base-passing populations can differ, we compare the full public, outage-retaining, and reconstructed cases descriptively rather than treating their rates as interchangeable or paired estimates.
+
+\subsection{Restricted AC Screen}
+This subsection specifies the restricted AC screen that determines the pass indicator in~\eqref{eq:pfr}. We use pandapower 3.5.4 with Newton--Raphson power flow~\cite{thurner2018}. The solver uses automatic initialization, with DC initialization when available and a flat start otherwise, a mismatch tolerance of $10^{-8}$ MVA, and a maximum of 100 Newton--Raphson iterations. Each call starts from a fresh, unsolved network copy; numba and distributed slack are disabled. Public-dispatch cases retain MATPOWER generator voltage setpoints, the slack bus, transformer taps, shunts, and constant-power loads. Active- and reactive-power limits are not enforced, and no redispatch is performed. In the reconstructed protocol, the selected slack bus is assigned 1.0 p.u. Positive net active injections are modeled as PV (voltage-controlled) generators with unconstrained reactive limits, and negative injections as loads.
+
+Connectivity is tested independently, before power-flow preprocessing, using all in-service lines, transformers, impedance elements, and parallel branches. We also run the solver on disconnected cases and record convergence separately, allowing connectivity and convergence to be analyzed as distinct diagnostics. The voltage interval is $[0.85,1.10]$ p.u.
+
+For a given protocol and deletion set, switching off a branch modifies the network admittance matrix used in the AC equations. With $Y_{ij}=G_{ij}+\mathrm{j}B_{ij}$ and $\theta_{ij}=\theta_i-\theta_j$, the active- and reactive-power balances are
+\begin{align}
+P_i &= V_i\sum_j V_j\bigl(G_{ij}\cos\theta_{ij}+B_{ij}\sin\theta_{ij}\bigr),\label{eq:ac_active}\\
+Q_i &= V_i\sum_j V_j\bigl(G_{ij}\sin\theta_{ij}-B_{ij}\cos\theta_{ij}\bigr).\label{eq:ac_reactive}
+\end{align}
+In~\eqref{eq:ac_active} and~\eqref{eq:ac_reactive}, the subscripts index buses. The protocol specifies the bus data, and the solver determines the remaining voltage and injection variables. The restricted screen returns a pass only when the in-service topology is connected, the solver reports convergence, and every in-service bus voltage lies within the declared interval. Thus, for $V_{\min}=0.85$ and $V_{\max}=1.10$ p.u.,
+\begin{equation}
+ F_i^{(p)}(S)=\begin{cases}
+ 1, & C_i^{(p)}(S)=1,\; N_i^{(p)}(S)=1,\\
+    & V_{\min}\leq V_{ib}\leq V_{\max}\;\forall b\in\mathcal{V}_{i}^{\mathrm{on}},\\
+ 0, & \text{otherwise}.
+ \end{cases}
+\label{eq:ac_screen}
+\end{equation}
+In~\eqref{eq:ac_screen}, $C_i^{(p)}$ is the independent connectivity check and $N_i^{(p)}$ is the solver convergence flag. The set $\mathcal{V}_{i}^{\mathrm{on}}$ contains all in-service buses, and $V_{ib}$ is the voltage magnitude at bus $b$. Connectivity has precedence in the mutually exclusive outcome label, while the solver flag remains a separate diagnostic. The screen is reproducible but narrower than security-constrained switching assessment: it records thermal loading without rejecting overloads and does not assess transient stability, protection, switching sequences, or operator constraints. Generator limits and redispatch are also outside this screen, as specified above.
+
+\section{Experimental Design}
+\subsection{Benchmark Systems and Samples}
+We use the IEEE 24-bus, IEEE 39-bus, and UK systems from PowerGraph~\cite{varbella2023,varbella2024}. The systems differ in graph-set size and in the number of positive samples with cascade-path masks, which affects their evaluation coverage. Their stored simulation sets contain 21{,}500, 28{,}000, and 64{,}000 graphs, respectively. The numbers of positive samples with a non-null cascade-path mask are 3416, 154, and 2236, respectively. Mapping benchmark branches to case elements uses physical bus endpoints and assigns parallel branches one-to-one. For each system, this maps all 183 benchmark branches to lines, transformers, or impedance elements with no unmatched rows. The released branch maps and verification code preserve this correspondence.
+
+We draw evaluations from five seed-specific subsets (seeds 2--6). Each seed contributes 200 graph evaluations for IEEE 24 and UK and 104 for IEEE 39, whose explainable-positive population is smaller. The pooled totals are 1000, 520, and 1000 graph--seed evaluations, corresponding to 901, 154, and 842 unique graphs. The subsets overlap, especially for IEEE 39, so pooled evaluation counts are not independent contingency counts.
+
+The classifier is a three-layer Graph Isomorphism Network (GIN)~\cite{xu2019gin} with hidden dimension 32, dropout 0.1, max-pooling readout, and four-dimensional branch features. It is trained for 50 epochs using batches of 8, negative log-likelihood loss, and Adam with learning rate 0.001 and weight decay 0.00005. The graph-level split is random, with 85\%/5\%/10\% assigned to training, validation, and testing.
+
+Across five seeds, test-set graph balanced accuracy is $0.970\pm0.010$, $0.926\pm0.035$, and $0.971\pm0.003$ for IEEE 24, IEEE 39, and UK, respectively. These scores characterize prediction under the stated split and do not establish transfer to unseen contingencies. Because the main ranking evaluation was not restricted to the GIN test partition, overlap with the training partition cannot be excluded. We therefore do not interpret the ranking audit as an unseen-backbone generalization estimate.
+
+\subsection{Rankings and Controls}
+We evaluate five explanation methods: GNNExplainer~\cite{ying2019}, PGExplainer~\cite{luo2020}, Grad-CAM~\cite{selvaraju2017gradcam}, GSAT~\cite{miao2022}, and SubgraphX~\cite{yuan2021}. The controls are the supervised edge-label predictor (SEP), reactive-flow magnitude $|Q|$, combined active/reactive-flow magnitude $|P|+|Q|$, uniform random ranking, and the simulator mask.
+
+SEP is a class-balanced logistic regression with the liblinear solver, $C=1$, and a maximum of 1000 optimizer iterations. We fit it separately for each system and seed on 20 positive, mask-labeled training graphs. Random rankings sample available branches without replacement using Python seed $100000s+n$, where $s\in\{2,3,4,5,6\}$ is the seed and $n$ is the zero-based evaluation position within that seed's subset. Thus $n$ ranges from 0 to 199 for IEEE 24 and UK and from 0 to 103 for IEEE 39.
+
+We train PGExplainer in phenomenon-level mode for 20 epochs at learning rate 0.003. GNNExplainer uses model-level explanations for 200 epochs at learning rate 0.01, with per-instance seed $1000s+n$. Grad-CAM uses class-1 ReLU attributions. SubgraphX uses Monte Carlo Shapley estimates with 5 rollouts, 20 samples, 4 minimum atoms, and 8 expansion atoms. GSAT and SubgraphX have incomplete archived extraction coverage; available denominators are reported and missing outcomes are not imputed.
+
+SEP and PGExplainer training graphs are separated from evaluation by a fixed 30-graph purge interval. Each system--seed subset has 200 evaluations for IEEE 24 and UK and 104 for IEEE 39. Random controls use the same available-branch candidate pool as the explanation methods. A frozen random ordering supplies prefixes for fixed-five and mask-matched comparisons. The GIN backbone uses the random graph split described above.
+
+GSAT outputs are available for seeds 2--4 on IEEE 24 and IEEE 39 and for seed 2 on UK. SubgraphX outputs use seed 2 only, with subsets of 200, 104, and 50 graphs, respectively. The archive does not document why outputs for other seeds are unavailable. We therefore cannot establish that coverage is random or independent of outcomes, and report these observed partial-coverage rates as descriptive.
+
+\subsection{Budget Comparisons and Aggregation}
+The primary intervention budget is five available branches. Because simulator masks vary in size, we also evaluate each ranking at $q_i=\min(5,|T_i|)$, where $T_i$ is the available simulator cascade-path mask for evaluation $i$. This mask-matched budget is a retrospective control, not a deployable selection rule. For each graph--seed evaluation, we generate 30 fixed-five draws. Each draw fills masks smaller than five with available non-mask branches or subsamples masks larger than five. Sampling is uniform without replacement within each draw. We initialize the draws with Python seed $70{,}000{,}000+100{,}000s+i_{\mathrm{id}}$, where $i_{\mathrm{id}}$ is the original graph ID. We average pass/fail outcomes within each evaluation and then across evaluations.
+
+The primary tables report descriptive rates over graph--seed evaluation identities. Repeated seed evaluations are not independent contingencies, so we do not use them for population-level inference. For each method, the result release retains selected branch IDs, protocol, base key, solver settings, convergence, connectivity, voltage extrema, and the outcome category: island, non-convergence, voltage violation, or pass. Summary tables are derived from these records. Method-specific coverage denominators are reported in Table~\ref{tab:public}.
+
+\section{Results}
+\subsection{Base-State Screening}
+All full public cases pass the empty-set screen, so the public-protocol base-conditioned denominator is the full evaluated set. In the outage-retaining protocol, 943/1000 IEEE 24 and 464/520 IEEE 39 bases pass; the corresponding reconstructed-dispatch counts are 962/1000 and 464/520. All UK bases pass under each protocol. The failed empty-set bases in IEEE 24 and IEEE 39 are classified primarily as islands. Table~\ref{tab:base} reports each protocol's denominator before deletion and the number of distinct graphs. These protocol-specific base-pass IDs define the denominator for post-deletion comparisons, preventing a failed starting state from being attributed to a selected branch set.
+
+\begin{table}[!b]
+\caption{Base-state restricted-screen results at a maximum of 100 Newton--Raphson iterations.}
+\label{tab:base}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrr}
+\toprule
+Protocol & System & Passed/evaluated & Distinct graph IDs \\
+\midrule
+Public & IEEE 24 & 1000/1000 & 901 \\
+ & IEEE 39 & 520/520 & 154 \\
+ & UK & 1000/1000 & 842 \\
+Outage retained & IEEE 24 & 943/1000 & 901 \\
+ & IEEE 39 & 464/520 & 154 \\
+ & UK & 1000/1000 & 842 \\
+Reconstructed & IEEE 24 & 962/1000 & 901 \\
+ & IEEE 39 & 464/520 & 154 \\
+ & UK & 1000/1000 & 842 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\noindent\begin{minipage}{\columnwidth}\footnotesize Distinct graph IDs count unique benchmark graphs represented among the graph--seed evaluations. A graph may appear under more than one seed.\end{minipage}
+\end{table}
+
+\subsection{Fixed-Five Rankings Under the Three Protocols}
+Table~\ref{tab:public} shows that the same five-branch budget yields different screen rates across systems and rankings. SEP passes in 2/1000, 13/520, and 640/1000 public-case evaluations for IEEE 24, IEEE 39, and UK, respectively, compared with 545/1000, 40/520, and 1000/1000 for random rankings.
+
+Figure~\ref{fig:agreement} compares pooled top-five edge BACC with public-case pass rates for seven complete-coverage rankings and controls: SEP, random ranking, $|Q|$, $|P|+|Q|$, PGExplainer, GNNExplainer, and Grad-CAM. GSAT and SubgraphX are omitted because their archived outputs cover only subsets of evaluations. The measures can diverge: on IEEE 24, SEP and $|Q|$ have BACC values of 0.889 and 0.864, while each passes in only 2/1000 evaluations; on UK, SEP has BACC 0.870 and passes in 640/1000, while $|Q|$ has BACC 0.473 and passes in 1000/1000. Across methods, GNNExplainer passes in 294/1000 IEEE 24 cases and 5/520 IEEE 39 cases, while it passes in 995/1000 UK cases. On IEEE 39, even the highest complete-coverage rate in the fixed-five table is 40/520 for random deletion; SEP passes in 13/520 and Grad-CAM in 14/520. These system-dependent patterns are not summarized by a single method ordering. The comparison is descriptive because BACC pools branch labels, while PFR is calculated over graph--seed evaluation identities.
+
+\begin{table*}[!t]
+\caption{Fixed-five post-deletion pass counts under the full public-case protocol. Complete-coverage rankings and controls use the common base-passing subset, which includes all evaluations for this protocol. GSAT and SubgraphX have partial archived coverage, with separate denominators shown.}
+\label{tab:public}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+System & SEP & Random & $|Q|$ & $|P|+|Q|$ & \shortstack{PG\\Explainer} & \shortstack{GNN\\Explainer} & Grad-CAM & GSAT & SubgraphX \\
+\midrule
+IEEE 24 & 2/1000 & 545/1000 & 2/1000 & 0/1000 & 6/1000 & 294/1000 & 94/1000 & 49/600 & 13/200 \\
+IEEE 39 & 13/520 & 40/520 & 0/520 & 0/520 & 0/520 & 5/520 & 14/520 & 0/312 & 0/104 \\
+UK & 640/1000 & 1000/1000 & 1000/1000 & 1000/1000 & 583/1000 & 995/1000 & 820/1000 & 111/200 & 50/50 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\noindent\begin{minipage}{\textwidth}\footnotesize GSAT is available for seeds 2--4 on IEEE 24 and IEEE 39 and seed 2 on UK. SubgraphX is available for seed 2 on 200, 104, and 50 evaluations on IEEE 24, IEEE 39, and UK, respectively. These are partial-coverage methods. Random is a control and has complete coverage. Unavailable outcomes are not imputed.\end{minipage}
+\end{table*}
+
+Table~\ref{tab:taxonomy} distinguishes the outcomes behind the pass counts. Across the three systems, random deletion produced fewer islands than SEP in the public case. On IEEE 39, islanding accounted for 493 of the 507 SEP failures and 474 of the 480 random failures. IEEE 24 also showed substantial connected failures, including 196 non-convergences and 314 voltage violations for SEP. The UK random control passed every tested evaluation.
+
+\begin{table*}[!t]
+\caption{Public-case failure taxonomy for fixed-five SEP and random deletions at a maximum of 100 Newton--Raphson iterations. Categories are mutually exclusive under the topology-first rule and sum with passes to the eligible denominator.}
+\label{tab:taxonomy}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{8pt}
+\begin{tabular}{llrrrrr}
+\toprule
+System & Ranking & $n$ & Pass & Island & Non-converged & Voltage violation \\
+\midrule
+IEEE 24 & SEP & 1000 & 2 & 488 & 196 & 314 \\
+ & Random & 1000 & 545 & 252 & 76 & 127 \\
+IEEE 39 & SEP & 520 & 13 & 493 & 0 & 14 \\
+ & Random & 520 & 40 & 474 & 4 & 2 \\
+UK & SEP & 1000 & 640 & 318 & 42 & 0 \\
+ & Random & 1000 & 1000 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:protocols} and Fig.~\ref{fig:protocol_screening} report protocol-specific results on each protocol's base-passing subset. For example, SEP passes in 0/943 and 0/464 IEEE 24 and IEEE 39 evaluations with the outage retained, and in 0/962 and 5/464 under reconstructed dispatch. The random control passes more often in these subsets. Protocol rates use distinct base-pass populations and are not paired estimates on a common population.
+
+\begin{table}[!t]
+\caption{SEP and random fixed-five outcomes on each protocol's common base-passing subset. Each entry is passed/evaluated graph--seed identities.}
+\label{tab:protocols}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrr}
+\toprule
+System & Ranking & Public & Outage retained & Reconstructed \\
+\midrule
+IEEE 24 & SEP & 2/1000 & 0/943 & 0/962 \\
+ & Random & 545/1000 & 379/943 & 486/962 \\
+IEEE 39 & SEP & 13/520 & 0/464 & 5/464 \\
+ & Random & 40/520 & 11/464 & 15/464 \\
+UK & SEP & 640/1000 & 183/1000 & 153/1000 \\
+ & Random & 1000/1000 & 992/1000 & 998/1000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figure_2_screening.pdf}
+  \caption{SEP's restricted AC pass rate remained below the random control across the plotted systems and protocols. Each cell gives the rate among the protocol-specific common base-passing evaluations.}
+  \label{fig:protocol_screening}
+\end{figure*}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figure_3_agreement_screen.pdf}
+  \caption{Edge-mask agreement and AC screening do not follow one common method ordering across systems. Each point represents a method--system combination. BACC pools top-five edge labels, while PFR is calculated over graph--seed evaluation identities.}
+  \label{fig:agreement}
+\end{figure*}
+
+\subsection{Mask-Matched and Fixed-Five Comparisons}
+The IEEE 39 cascade-path mask has a mean available size of 1.552 branches, and 513/520 masks contain fewer than five branches. At matched size $q_i$, SEP passes in 484/520 cases (93.1\%), the cascade-path mask in 460/520 (88.5\%), and random in 326/520 (62.7\%). The 4.6-point SEP--mask ordering is descriptive under this retrospectively matched budget. A cascade-path mask is a process label, not an AC-feasibility reference or a feasibility gold standard.
+
+At fixed five, SEP passes in 13/520 IEEE 39 evaluations (2.5\%). Completing each mask to five branches yields 1,788/15,600 passes (11.46\%). The sample-macro mean, pooled completion rate, and mean of completion-level rates coincide because the panel has 520 evaluation identities and 30 completions per identity. These repeated outcomes are not independent graph observations. Table~\ref{tab:budget} summarizes all systems.
+
+\begin{table}[!t]
+\caption{Budget-controlled public-case screening. $q_i=\min(5,|T_i|)$ is the sample-specific mask-matched budget. Here, $\bar q$ is the mean budget, SEP@q is the predictor-ranked pass rate at $q_i$, Mask@q is the cascade-path-mask pass rate, Rand.@q is the same-budget random pass rate, and SEP5/Mask+5 gives the fixed-five SEP and mask-padded-to-five pass rates, respectively.}
+\label{tab:budget}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+System & $\bar q$ & SEP@q & Mask@q & Rand.@q & SEP5 / Mask+5 \\
+\midrule
+IEEE 24 & 1.207 & 0.2\% & 5.6\% & 93.4\% & 0.2\% / 3.91\% \\
+IEEE 39 & 1.552 & 93.1\% & 88.5\% & 62.7\% & 2.5\% / 11.46\% \\
+UK & 3.427 & 77.4\% & 77.4\% & 100.0\% & 64.0\% / 76.80\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Topology and Solver Outcomes}
+On IEEE 39, the same frozen top-five sets were screened with Newton--Raphson iteration limits of 10, 50, and 100. For PGExplainer, $|Q|$, and $|P|+|Q|$, solver convergence counts remained 136/520, 456/520, and 387/520 at all three limits, and an independent topology check found every deletion set disconnected. The full-topology screen therefore recorded zero passes regardless of solver limit. Solver convergence here refers to the supplied connected component used by the power-flow routine; it does not mean that the entire post-deletion topology is connected or feasible. Within the groups labelled non-converged under the legacy solver-first label with a 10-iteration Newton--Raphson limit, none reported convergence at the 100-iteration solver limit (0/384, 0/64, and 0/133, respectively). The independent topology check classified these cases as islands, while the solver flag remained false. The archived diagnostics do not isolate a more specific cause of Newton--Raphson failure within these disconnected cases. These are screening outcomes, not proofs of physical infeasibility.
+
+Legacy sensitivity analyses, including connectivity-preserving deletions, budget and operating-state controls, alternative graph splits, held-out GIN evaluation, and feasibility-repair results, are provided in the separate Supplementary Material. They use earlier solver and sampling protocols and are not combined with the primary three-protocol estimates.
+
+\section{Discussion}
+\subsection{Interpretation for Power-System Studies}
+PowerGraph's cascade-path masks mark physical branches recorded as participating in simulated cascade propagation and provide reference labels for edge-agreement scoring. The restricted AC screen answers a separate question by testing whether a frozen branch-deletion set passes connectivity, power-flow convergence, and voltage checks under a specified operating-state protocol. This provides an auditable, protocol-specific comparison between edge-label agreement and screening passage. The resulting pass fractions apply to the declared cases and protocols and do not certify operational switching actions.
+
+The IEEE 39 results show that the comparison depends on the deletion budget. At the mask-matched budget, SEP deletions passed in 484/520 evaluations (93.1%), compared with 460/520 (88.5%) for deleting the cascade-path mask. Completing each mask to five branches yielded 1,788/15,600 passes (11.46%). These rates describe different deletion-set constructions. The cascade-path mask remains a process label, and the screen does not use it as an AC-feasibility reference.
+
+The IEEE 39 solver-limit analysis showed that the power-flow routine sometimes converged on a supplied connected component even when an independent topology check classified the post-deletion network as disconnected. Those cases failed the full-network screen, so convergence alone did not establish a pass. Non-convergence remains a screen outcome and does not prove physical infeasibility.
+
+Changing the operating-state protocol changes both the network topology and the eligible set of graph--seed evaluations whose empty-set screens pass. The reconstructed-dispatch protocol estimates injections from stored post-contingency branch flows, so its results include this modeling approximation.
+
+\subsection{Limitations and Scope}
+The three-system benchmark is simulated and includes no utility records, operator-approved actions, event replays, or transient simulations. Reconstructed dispatch is approximate. The screen omits thermal rejection, generator limits, redispatch, transient stability, protection coordination, and switching-sequence constraints considered in corrective-switching studies~\cite{li2019,korad2013,li2017}. Its voltage interval is a research convention.
+
+Evaluation subsets overlap across seeds, especially for IEEE 39, where five 104-graph subsets cover 154 explainable-positive graphs. Counts are graph--seed evaluations, not independent contingency samples. Random GIN splits may include evaluation graphs in training, so the results do not establish unseen-contingency generalization. Extractor coverage is incomplete for some methods, as Table~\ref{tab:public} reports.
+
+The archived extractor outputs provide incomplete coverage for GSAT and SubgraphX, and the archive does not explain why some seed-level outputs are absent. Their partial-coverage rates may therefore reflect method-availability selection, and we cannot determine whether that selection is associated with sample characteristics or screen outcomes. The UK SubgraphX result of 50/50 covers only 50 archived graph evaluations for seed 2 and does not represent the full UK evaluation population.
+
+Passes apply only to the declared model, case, and screen. Future tests should use operator-constrained actions, thermal and dynamic criteria, and independently held-out contingencies.
+
+\section{Conclusion}
+Across all nine tested system--protocol combinations, fixed-five SEP deletions passed the restricted AC screen less often than same-budget random deletions. On IEEE 39, the SEP--random ordering changed under the mask-matched budget, and the solver-limit analysis showed that component-level convergence can coexist with a disconnected post-deletion network. These findings support reporting the operating-state protocol, base-passing denominator, deletion budget, and screening criteria alongside explanation--mask agreement. The resulting pass rates apply to the declared screen and do not establish operational switching feasibility.
+
+\section*{Data and Code Availability}
+The formal screen outputs, derived tables, protocol-specific base-pass IDs, summary scripts, and checksums (15 JSONL batches; 315{,}182 records) are archived at Zenodo (concept DOI: \url{https://doi.org/10.5281/zenodo.23589173}) and mirrored in GitHub release \texttt{v2.0.0}~\url{https://github.com/HanHanWorks/gnn-explanation-ac-audit/releases/tag/v2.0.0}. The archive supports inspection and summary regeneration. Public PowerGraph inputs, MATPOWER cases, frozen rankings, and model checkpoints are not redistributed, so a cold-start solver rerun is not supported.
+
+\section*{Declaration of Competing Interests}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{CRediT Authorship Contribution Statement}
+Zihao Huang: Conceptualization, Data curation, Formal analysis, Investigation, Methodology, Software, Validation, Visualization, Writing -- original draft. Li Lv: Writing -- review \& editing. Yan Chen: Conceptualization, Funding acquisition, Project administration, Resources, Supervision, Writing -- review \& editing.
+
+\section*{Acknowledgments}
+This work was supported by the Guangxi Natural Science Foundation (No. 2025GXNSFAA069957) and the project “Key Technology R\&D and Application Demonstration for Intelligent Monitoring Equipment and Smart Operation and Maintenance of New Energy Stations” (Project No. Guike ZG2503980048).
+
+During manuscript preparation, the authors used DeepSeek to translate an author-prepared Chinese draft into English and to polish the English draft. AI assistance also supported structural editing, reference organization, statistical-recomputation scripts, and revision figures. The authors reviewed all AI-assisted outputs and take responsibility for the final manuscript.
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

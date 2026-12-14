@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use these data or code, please cite the TPWRS manuscript and this archived release."
+title: "Data and code for From GNN Explanations to AC-Screened Topology Interventions"
+version: 2.0.0
+date-released: 2026-12-14
+url: https://github.com/HanHanWorks/gnn-explanation-ac-audit
+repository-code: https://github.com/HanHanWorks/gnn-explanation-ac-audit
+authors:
+  - family-names: Huang
+    given-names: Zihao
+    affiliation: "Guangxi University; Guangxi Key Laboratory of Digital Infrastructure, Guangxi Zhuang Autonomous Region Information Center"
+  - family-names: Lv
+    given-names: Li
+    email: lvli@gxmzu.edu.cn
+    orcid: https://orcid.org/0000-0002-5105-0353
+    affiliation: "Guangxi University; Guangxi Key Laboratory of Digital Infrastructure, Guangxi Zhuang Autonomous Region Information Center"
+  - family-names: Chen
+    given-names: Yan
+    email: cy@gxu.edu.cn
+    affiliation: "Guangxi University; Guangxi Key Laboratory of Digital Infrastructure, Guangxi Zhuang Autonomous Region Information Center"
